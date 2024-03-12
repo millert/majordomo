@@ -145,6 +145,9 @@ DBD::mysql
   own risk.  To use this module, it must be installed before you configure
   and install Mj2.
 
+Mail::DMARC
+  Used to implement DMARC checks.  If not installed, the dmarc_action,
+  dmarc_modes and dmarc_timeout list options have no effect.
 
 SetUID Scripts
 --------------

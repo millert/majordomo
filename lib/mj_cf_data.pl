@@ -1328,6 +1328,37 @@ package Mj::Config;
     'mutable'=> 1,
     'wizard' => 9,
    },
+   'dmarc_action' =>
+   {
+    'type'   => 'enum',
+    'values' => [qw(none munge)],
+    'groups' => [qw(deliver)],
+    'local'  => 1,
+    'global' => 0,
+    'visible'=> 1,
+    'mutable'=> 1,
+    'wizard' => 9,
+   },
+   'dmarc_timeout' =>
+   {
+    'type'   => 'integer',
+    'groups' => [qw(deliver)],
+    'local'  => 1,
+    'global' => 0,
+    'visible'=> 1,
+    'mutable'=> 1,
+    'wizard' => 9,
+   },
+   'dmarc_modes' =>
+   {
+    'type'   => 'enum_array',
+    'values' => [qw(none quarantine reject)],
+    'groups' => [qw(deliver)],
+    'local'  => 1,
+    'visible'=> 0,
+    'mutable'=> 1,
+    'wizard' => 9,
+   },
    );
 
 #^L

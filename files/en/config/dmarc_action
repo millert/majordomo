@@ -1,0 +1,13 @@
+The dmarc_action setting determines how Majordomo will handle messages
+from a domain with a DMARC record.  This can be used to prevent the
+receiving mail server from rejecting a message due to a DMARC policy
+failure.
+
+If the value is set to "none", no action will be taken.  If the value is
+set to "munge", the From: header will be rewritten in the form:
+
+ "user via LISTNAME" <LISTNAME@HOST>
+
+Where "user" is the comment portion of the sender's email address
+(often the user's real name), if it exists.  Otherwise, the local
+part of the sender's email address is used instead.

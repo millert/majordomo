@@ -1,0 +1,2 @@
+The dmarc_timeout specifies the timeout (in seconds) used when
+performing a DMARC looking via DNS.

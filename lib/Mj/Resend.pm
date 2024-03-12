@@ -2336,9 +2336,15 @@ sub _add_fters {
 
 =head2 _munge_from(ent, list)
 
-This hacks up the From: header and perhaos CC: as well.  Currently the only
-function is to check to see if the user in the From: header has the
-rewritefrom flag set and if so replace it with the version from the list.
+This hacks up the From: header and perhaps CC: as well.  First it
+checks to see if the user in the From: header has the rewritefrom
+flag set and if so replaces it with the version from the list.
+
+Next, it checks whether there is a dmarc_action for the list and
+if it is not set to 'none' will perform a DMARC lookup and rewrite
+the From: header as needed to avoid violating the sender's DMARC
+policy.  Does not perform DMARC checks if the sending domain matches
+resend_host.
 
 =cut
 sub _munge_from {
@@ -2346,13 +2352,49 @@ sub _munge_from {
   my ($data, $from);
 
   $from = new Mj::Addr($ent->head->get('From'));
-  if ($from and $from->isvalid &&
-      $self->{lists}{$list}->flag_set('rewritefrom', $from))
-    {
+  if ($from and $from->isvalid) {
+    if ($self->{lists}{$list}->flag_set('rewritefrom', $from)) {
       $data = $self->{lists}{$list}->is_subscriber($from);
-      return unless $data;
-      $ent->head->replace('From', $data->{fulladdr});
+      if ($data) {
+        $ent->head->replace('From', $data->{fulladdr});
+        $from = new Mj::Addr($ent->head->get('From'));
+      }
     }
+    eval("use Mail::DMARC::PurePerl;");
+    unless ($@) {
+      my $dmarc_action = $self->_list_config_get($list, 'dmarc_action');
+      if (defined $dmarc_action and $dmarc_action ne 'none') {
+        my $host = $self->_list_config_get($list, 'resend_host');
+        # Don't check DMARC if sender domain matches resent host domain
+        # XXX - match subdomains too?
+        if ($from->domain ne $host && $dmarc_action eq 'munge') {
+          my $dmarc = Mail::DMARC::PurePerl->new(
+            header_from => $from->domain,
+          );
+          my $timeout = $self->_list_config_get($list, 'dmarc_timeout');
+          $dmarc->config->{dns}{timeout} = $timeout if defined $timeout;
+          my $pol = $dmarc->discover_policy();
+          my $policy_modes = $self->_list_config_get($list, 'dmarc_modes');
+          if (defined $pol and defined $policy_modes) {
+            # Check whether the p= field matches something in $policy_modes
+            foreach (keys %{$policy_modes}) {
+              if ($_ eq $pol->p) {
+                if (!$ent->head->get('X-Original-From')) {
+                  # Add X-Original-From: header if not already present
+                  $ent->head->add('X-Original-From', $from->strip);
+                }
+                # Rewrite From: header
+                my $comment = $from->comment || $from->local_part;
+                my $new_from = sprintf "\"%s via %s\" <%s@%s>", $comment, $list, $list, $host;
+                $ent->head->replace('From', $new_from);
+                last;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
 =head2 _munge_subject(ent, sequence_number)

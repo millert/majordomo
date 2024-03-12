@@ -1,0 +1,14 @@
+The dmarc_modes setting determines what DMARC policies will trigger
+From: header rewriting.
+
+One or more of the following three values are supported:
+ none
+ quarantine
+ reject
+
+When a message is re-sent, if the dmarc_action setting is set to "munge",
+the sending domain's DMARC policy will be queried.  If the policy matches
+one of the values specified by dmarc_action, the From: header will be
+rewritten.  Note that a DMARC policy of "none" does not necessarily mean
+that the receiving host will ignore the policy.  To ensure deliverability,
+it is safest to set dmarc_modes to to none, quarantine, and reject.
