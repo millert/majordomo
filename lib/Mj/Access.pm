@@ -1669,10 +1669,9 @@ sub _d_post {
     if $args->{'admin'} && $self->_list_config_get($td->{'list'}, 'administrivia');
 
   for $i (@consult_vars) {
-    # Consult only if the value is defined and is either a string or a
-    # positive integer.
+    # Consult only if the value is either a string or a positive integer.
     return $self->_a_consult(@_)
-      if defined($args->{$i}) && ($args->{$i} =~ /\D/ || $args->{$i} > 0);
+      if $args->{$i} && ($args->{$i} =~ /\D/ || $args->{$i} > 0);
   }
 
   if ($args->{'delay'}) {

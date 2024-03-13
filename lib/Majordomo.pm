@@ -113,7 +113,7 @@ use Mj::CommandProps qw(:function :command);
 #BEGIN{sub CORE::require {warn "Requiring $_[0]"; CORE::require(@_);};};
 
 sub is_tainted {
-  return ! eval {
+  return defined $_[0] && ! eval {
     eval("#" . substr(join("", @_), 0, 0));
     1;
   };
