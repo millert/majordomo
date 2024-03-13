@@ -2352,45 +2352,66 @@ sub _munge_from {
   my ($data, $from);
 
   $from = new Mj::Addr($ent->head->get('From'));
-  if ($from and $from->isvalid) {
-    if ($self->{lists}{$list}->flag_set('rewritefrom', $from)) {
-      $data = $self->{lists}{$list}->is_subscriber($from);
-      if ($data) {
-        $ent->head->replace('From', $data->{fulladdr});
-        $from = new Mj::Addr($ent->head->get('From'));
+  return unless $from and $from->isvalid;
+
+  if ($self->{lists}{$list}->flag_set('rewritefrom', $from)) {
+    $data = $self->{lists}{$list}->is_subscriber($from);
+    if ($data) {
+      $ent->head->replace('From', $data->{fulladdr});
+      $from = new Mj::Addr($ent->head->get('From'));
+    }
+  }
+
+  # If we are not munging From: for DMARC we are done.
+  my $dmarc_action = $self->_list_config_get($list, 'dmarc_action');
+  return unless defined $dmarc_action and $dmarc_action eq 'munge';
+
+  # Check SPF result unless sender domain matches the resent host.
+  my $spf_result = 'none';
+  my $host = $self->_list_config_get($list, 'resend_host');
+  my $ip_address = $self->_global_config_get('spf_ip_address');
+  if ($from->domain eq $host) {
+    $spf_result = "pass";
+  } elsif ($ip_address) {
+    eval("use Mail::SPF;");
+    unless ($@) {
+      # Check whether our IP address is listed in the from domain's SPF record.
+      my $request = Mail::SPF::Request->new(
+        scope       => 'mfrom',
+        identity    => $from->strip,
+        ip_address  => $ip_address,
+      );
+      if (defined $request) {
+        my $spf_server = Mail::SPF::Server->new();
+        my $result = $spf_server->process($request);
+        $spf_result = $result->code;
       }
     }
-    eval("use Mail::DMARC::PurePerl;");
-    unless ($@) {
-      my $dmarc_action = $self->_list_config_get($list, 'dmarc_action');
-      if (defined $dmarc_action and $dmarc_action ne 'none') {
-        my $host = $self->_list_config_get($list, 'resend_host');
-        # Don't check DMARC if sender domain matches resent host domain
-        # XXX - match subdomains too?
-        if ($from->domain ne $host && $dmarc_action eq 'munge') {
-          my $dmarc = Mail::DMARC::PurePerl->new(
-            header_from => $from->domain,
-          );
-          my $timeout = $self->_list_config_get($list, 'dmarc_timeout');
-          $dmarc->config->{dns}{timeout} = $timeout if defined $timeout;
-          my $pol = $dmarc->discover_policy();
-          my $policy_modes = $self->_list_config_get($list, 'dmarc_modes');
-          if (defined $pol and defined $policy_modes) {
-            # Check whether the p= field matches something in $policy_modes
-            foreach (keys %{$policy_modes}) {
-              if ($_ eq $pol->p) {
-                if (!$ent->head->get('X-Original-From')) {
-                  # Add X-Original-From: header if not already present
-                  $ent->head->add('X-Original-From', $from->strip);
-                }
-                # Rewrite From: header
-                my $comment = $from->comment || $from->local_part;
-                my $new_from = sprintf "\"%s via %s\" <%s@%s>", $comment, $list, $list, $host;
-                $ent->head->replace('From', $new_from);
-                last;
-              }
-            }
+  }
+  return if $spf_result eq "pass";
+
+  eval("use Mail::DMARC::PurePerl;");
+  unless ($@) {
+    my $dmarc = Mail::DMARC::PurePerl->new(
+      header_from => $from->domain,
+    );
+    my $timeout = $self->_list_config_get($list, 'dmarc_timeout');
+    $dmarc->config->{dns}{timeout} = $timeout if defined $timeout;
+    my $pol = $dmarc->discover_policy();
+    my $policy_modes = $self->_list_config_get($list, 'dmarc_modes');
+    if (defined $pol and defined $policy_modes) {
+      # Check whether the p= field matches something in $policy_modes
+      foreach (keys %{$policy_modes}) {
+        if ($_ eq $pol->p) {
+          if (!$ent->head->get('X-Original-From')) {
+            # Add X-Original-From: header if not already present
+            $ent->head->add('X-Original-From', $from->strip);
           }
+          # Rewrite From: header
+          my $comment = $from->comment || $from->local_part;
+          my $new_from = sprintf "\"%s via %s\" <%s@%s>", $comment, $list, $list, $host;
+          $ent->head->replace('From', $new_from);
+          return;
         }
       }
     }

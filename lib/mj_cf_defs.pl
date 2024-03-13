@@ -213,6 +213,7 @@ $Mj::Config::default_string = q(
  'set_policy'           => "open+confirm",
  'signature_separator'  => '/^[-_]/',
  'site_name'            => $subs->{'site_name'},
+ 'spf_ip_address'       => '',
  'subject_re_pattern'   => '/(?: (?: re | sv |aw | antwort | re\^\d+ | re\[\d+\] ):\s*)+/ix',
  'subject_re_strip'     => 1,
  'subject_prefix'       => '[$LIST]',

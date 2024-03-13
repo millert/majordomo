@@ -1,0 +1,4 @@
+The spf_ip_address specifies an IP address to use when checking for
+whether the sending domain's SPF record allows us to send mail for
+them.  If unset, the sending domain must match the resend_host to
+be considered local.  Local senders are exempt from DMARC checks.
