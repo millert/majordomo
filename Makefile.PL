@@ -80,7 +80,7 @@ get_str(retr_msg('check_modules', $lang));
    'DBD::Pg'        => [1.13,  0],
    'DBD::mysql'     => [2.1010,  0],
    'Mail::DMARC'    => [1.20211209,  0],
-   'Mail::SPF'      => [2.9.0, 0],
+   'Mail::SPF'      => [2.009, 0],
   );
 
 unless (check_syslog() && $ok) {
