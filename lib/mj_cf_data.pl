@@ -1360,6 +1360,16 @@ package Mj::Config;
     'mutable'=> 1,
     'wizard' => 9,
    },
+   'dmarc_overrides' =>
+   {
+    'type'   => 'dmarc_overrides',
+    'groups' => [qw(deliver)],
+    'local'  => 1,
+    'global' => 0,
+    'visible'=> 0,
+    'mutable'=> 1,
+    'wizard' => 9,
+   },
    'spf_ip_address' =>
    {
     'type'   => 'string',

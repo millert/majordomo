@@ -60,6 +60,7 @@ $VERSION = "1.1";
    'delivery_rules'   => 2,
    'digests'          => 1,
    'digest_issues'    => 1,
+   'dmarc_overrides'  => 1,
    'enum_array'       => 1,
    'inform'           => 1,
    'limits'           => 1,
@@ -94,6 +95,7 @@ $VERSION = "1.1";
    'delivery_rules'   => 1,
    'digests'          => 1,
    'digest_issues'    => 1,
+   'dmarc_overrides'  => 1,
    'enum'             => 1,
    'enum_array'       => 1,
    'inform'           => 1,
@@ -3286,6 +3288,66 @@ sub parse_welcome_files {
   return (1, '', $table);
 }
 
+=head2 parse_dmarc_overrides
+
+This parses the dmarc_overrides variable.  This variable holds lines
+looking like:
+
+sender_domain : policy
+
+The dmarc_overrides setting allows the list owner to override
+the actual value of a sending domain's DMARC policy.
+
+The supported policy values include:
+  none 
+  quarantine
+  reject
+
+=cut
+sub parse_dmarc_overrides {
+  my $self = shift;
+  my $arr  = shift;
+  my $log  = new Log::In 150;
+  my(%allowed_policies, $data, $err, $i, $ok, $pat, 
+     $table);
+
+  $data = "\n";
+
+  # Parse the table.
+  ($table, $err) = parse_table('fss', $arr);
+  return (0, "Error parsing table: $err")
+    if $err;
+
+  # Run through entries.  Figure out policy, add the appropriate code
+  # to match the domain.  Bomb on unrecognized policy values.
+  for ($i=0; $i<@$table; $i++) {
+    # First item is either an unquoted string or a pattern.  
+    # Convert the former to the latter.
+    ($ok, $err, $pat) = compile_pattern($table->[$i][0], 0, 'iexact');
+
+    if ($err) {
+      # XLANG
+      return (0, "Error in regexp '$table->[$i][0]', $err.");
+    }
+
+    # Expects $_ to be set to the domain to check
+    if ($table->[$i][1] eq 'none') {
+      $data .= qq^return 'none' if $pat;\n^;
+    }
+    elsif ($table->[$i][1] eq 'quarantine') {
+      $data .= qq^return 'quarantine' if $pat;\n^;
+    }
+    elsif ($table->[$i][1] eq 'reject') {
+      $data .= qq^return 'reject' if $pat;\n^;
+    } else {
+      return (0, "Unrecognized DMARC policy: $table->[$i][1].");
+    }
+  }
+
+  $data .= "return '';\n";
+
+  return (1, '', $data);
+}
 
 =head2 parse_word
 

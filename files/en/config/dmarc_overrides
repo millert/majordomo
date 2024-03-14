@@ -1,0 +1,10 @@
+The "dmarc_overrides" setting contains a list of domains and DMARC
+policy values.  This allows the list owner to override the actual
+value of a sending domain's DMARC policy.
+
+Each list entry looks something like this:
+
+domain | policy
+
+Where "domain" is the sending domain as either a plain string or a
+pattern, and "policy" is one of: none, quarantine or reject.

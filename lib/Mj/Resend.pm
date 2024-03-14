@@ -2392,17 +2392,35 @@ sub _munge_from {
 
   eval("use Mail::DMARC::PurePerl;");
   unless ($@) {
-    my $dmarc = Mail::DMARC::PurePerl->new(
-      header_from => $from->domain,
-    );
-    my $timeout = $self->_list_config_get($list, 'dmarc_timeout');
-    $dmarc->config->{dns}{timeout} = $timeout if defined $timeout;
-    my $pol = $dmarc->discover_policy();
+    my ($p, $overrides);
+    $overrides = $self->_list_config_get($list, 'dmarc_overrides');
+    if (defined $overrides) {
+      # Set up the Safe compartment
+      $safe = new Safe;
+      $safe->permit_only(qw(aassign and const leaveeval lineseq list match
+        multideref not null padany push pushmark return rv2gv rv2sv stub subst));
+
+      # Try to match from domain to the DMARC overrides.
+      $_ = $from->domain;
+      $p = $safe->reval($overrides);
+      warn "Error processing overrides: $@" if $@;
+    }
+    unless ($p) {
+      # No override, perform DMARC query.
+      my $dmarc = Mail::DMARC::PurePerl->new(
+        header_from => $from->domain,
+      );
+      my $timeout = $self->_list_config_get($list, 'dmarc_timeout');
+      $dmarc->config->{dns}{timeout} = $timeout if defined $timeout;
+      my $pol = $dmarc->discover_policy();
+      $p = $pol->p if defined($pol);
+    }
+    return unless $p;
     my $policy_modes = $self->_list_config_get($list, 'dmarc_modes');
-    if (defined $pol and defined $policy_modes) {
+    if (defined $policy_modes) {
       # Check whether the p= field matches something in $policy_modes
       foreach (keys %{$policy_modes}) {
-        if ($_ eq $pol->p) {
+        if ($_ eq $p) {
           if (!$ent->head->get('X-Original-From')) {
             # Add X-Original-From: header if not already present
             $ent->head->add('X-Original-From', $from->strip);

@@ -144,6 +144,7 @@ $Mj::Config::default_string = q(
  'digests'              => [],
  'dmarc_action'         => 'none',
  'dmarc_modes'          => ['reject'],
+ 'dmarc_overrides'      => [],
  'dmarc_timeout'        => 5,
  'dup_lifetime'         => 28,
  'faq_access'           => "open",
