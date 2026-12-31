@@ -751,7 +751,7 @@ FINISH:
 
   # Append the sublist for variable substitutions.
   if ($request =~ /post/) {
-    my %avars = split("\002", $arg3);
+    my %avars = split("\002", $arg3, -1);
     if ($avars{'sublist'}) {
       $list .= ':' . $avars{'sublist'};
     }
@@ -1096,7 +1096,7 @@ sub _a_forward {
   }
   else {
     # Reconstruct the list address
-    %avars = split("\002", $td->{'vars'});
+    %avars = split("\002", $td->{'vars'}, -1);
     $whoami = $td->{'list'};
     if ($avars{'sublist'} ne '') {
       $whoami .=  "-$avars{'sublist'}";

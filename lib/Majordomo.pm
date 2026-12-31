@@ -6192,7 +6192,7 @@ sub reject {
 
     $data->{'sublist'} = '';
     if ($data->{'command'} eq 'post') {
-      my %avars = split("\002", $data->{'arg3'});
+      my %avars = split("\002", $data->{'arg3'}, -1);
       $data->{'sublist'} = $avars{'sublist'} || '';
     }
     $victim = new Mj::Addr($data->{'victim'});

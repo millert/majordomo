@@ -472,7 +472,7 @@ sub _post {
   $whereami = $self->_global_config_get('whereami');
   $sender   = $self->_list_config_get($list, "sender");
 
-  %avars = split("\002", $avars);
+  %avars = split("\002", $avars, -1);
   # Is the message being sent to a sublist?
   if ($avars{'sublist'} ne '') {
     unless ($sl = $self->{'lists'}{$list}->valid_aux($avars{'sublist'})) {
