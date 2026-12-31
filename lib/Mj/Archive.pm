@@ -854,7 +854,14 @@ sub _sync_msgs {
         }
       }
       $seen++;
-      $blank = 0;
+
+      # The separator is kept in $lastfrom.  If it were also part of the
+      # message, it would be printed twice.  Skip any additional separators
+      # as well, to repair archives in which that has happened.
+      while (defined $line and $line =~ /^From\s/) {
+        $line = $mbox->{'oldhandle'}->getline;
+      }
+      $blank = (defined $line and $line =~ m#\A\Z#) ? 1 : 0;
     }
     elsif ($seen and !$blank) {
       $blank = ($line =~ m#\A\Z#o) ? 1 : 0;
