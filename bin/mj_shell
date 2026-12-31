@@ -36,7 +36,7 @@ my (@cmdfiles, @in, $debuglog, $disp, $dom, $editor, $fh, $go, $i, $id,
     $tempfile, $tlist, $tmpg, $tmpu, $top);
 
 $| = 1;
-$ENV{'PATH'} = "/bin:/usr/bin:/usr/ucb";
+$ENV{'PATH'} = "/bin:/usr/bin";
 delete @ENV{'IFS', 'CDPATH', 'ENV', 'BASH_ENV'};
 
 umask oct($::UMASK);

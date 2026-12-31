@@ -29,7 +29,7 @@ use POSIX;
 use Symbol;
 use strict;
 $|=1;
-$ENV{PATH} = '';
+$ENV{PATH} = '/bin:/usr/bin';
 
 sub logmsg { 
   print STDERR "[$$].Queueserv: @_\n"; 

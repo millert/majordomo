@@ -80,7 +80,7 @@ my (%opts, $count, $ein, $eout, $head, $int, $line, $mime_parser,
 
 umask oct($::UMASK);
 
-$ENV{'PATH'} = "/bin:/usr/bin:/usr/ucb"; # Needed for Syslog to get hostname.
+$ENV{'PATH'} = "/bin:/usr/bin";
 
 # Parse the command line arguments.
 # -t - specify directory containing domains (arg)

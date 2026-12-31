@@ -875,7 +875,7 @@ sub command {
 }
 
 sub initialize_log {
-  $ENV{'PATH'} = "/bin:/usr/bin:/usr/ucb";
+  $ENV{'PATH'} = "/bin:/usr/bin";
 
   umask oct($::UMASK);
 

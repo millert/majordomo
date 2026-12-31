@@ -30,7 +30,7 @@ use strict;
 my (%opts, $msg, $ok, $rendezvous, $time);
 
 umask oct($::UMASK);
-$ENV{PATH} = '';
+$ENV{PATH} = '/bin:/usr/bin';
 
 Getopt::Long::Configure("bundling");
 GetOptions(\%opts, 't=i');

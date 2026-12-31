@@ -49,7 +49,7 @@ my (%commands, @contents, @domains, $action, $cgi, $cgidata, $cgiurl,
     $ptoken, $result, $request, $sess, $str, $subs, $tmp,
     $token, $user);
 
-$ENV{'PATH'} = "/bin:/usr/bin:/usr/ucb";
+$ENV{'PATH'} = "/bin:/usr/bin";
 
 umask oct($::UMASK);
 

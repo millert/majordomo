@@ -60,7 +60,7 @@ my (%opts, $abandoned, $dom, $i, $j, $line, $ok, $path, $pid, $q1, $q2, $q3,
 $time = time;
 
 umask oct($::UMASK);
-$ENV{PATH} = '';
+$ENV{PATH} = '/bin:/usr/bin';
 delete @ENV{'IFS', 'CDPATH', 'ENV', 'BASH_ENV'};
 
 # Parse command line args

@@ -135,7 +135,7 @@ $< = $>; $( = $);
 
 umask oct($::UMASK);
 
-$ENV{'PATH'} = "/bin:/usr/bin:/usr/ucb";
+$ENV{'PATH'} = "/bin:/usr/bin";
 
 # Parse the command line arguments.
 # -d - specify the domain

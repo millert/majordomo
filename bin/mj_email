@@ -81,7 +81,7 @@ if (! -t STDERR) {
   open (STDERR, ">>$::TMPDIR/mj_email.debug");
 }
 
-$ENV{'PATH'} = "/bin:/usr/bin:/usr/ucb"; # Needed for Syslog to get hostname.
+$ENV{'PATH'} = "/bin:/usr/bin";
 delete @ENV{'IFS', 'CDPATH', 'ENV', 'BASH_ENV'};
 
 # Parse the command line arguments.

@@ -534,7 +534,7 @@ unless ($raw) {
 #----- Subroutines -----#
 
 sub initialize_log {  
-  $ENV{'PATH'} = "/bin:/usr/bin:/usr/ucb";
+  $ENV{'PATH'} = "/bin:/usr/bin";
   umask oct($::UMASK);
   # Change the log level to a higher number (500) for complete debugging
   $::log = new Mj::Log;
