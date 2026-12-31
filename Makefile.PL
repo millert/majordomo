@@ -440,10 +440,12 @@ sub generate_wrappers {
   }
 
   for my $i (@SIDSCRIPTS) {
-    if (-f "./bin/.$i") {
-      unlink "./bin/.$i" || die("Unable to unlink bin/.$i: $!");
+    if (-l "./bin/.$i" || -e "./bin/.$i") {
+      unlink("./bin/.$i") || die("Unable to unlink bin/.$i: $!");
     }
-    link("./bin/$i", "./bin/.$i")
+    # A hard link would refer to the old contents after a version control
+    # system or editor replaces the script with a new file.
+    symlink($i, "./bin/.$i")
       || die("Unable to create link for bin/.$i: $!");
     open(WRAP, ">wrappers/$i.c") || die("Cannot create wrappers/$i.c: $!");
     print WRAP "#include <unistd.h>
