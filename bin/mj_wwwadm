@@ -51,7 +51,7 @@ my (%commands, %seen, @domains, @extra, @hereargs, @lists, @mlists,
     @settings, @values, @victims, $addr, $cgi, $cgidata, $cgiurl, 
     $cs, $debug, $domain, $end, $falseuser, $fh, $func, $i, $j, $line,
     $list, $loc, $mess, $mj, $mode, $ofunc, $ok, $opass, $passw,
-    $pathinfo, $raw, $req, $request, $result, $sess, $start, $str, 
+    $download, $pathinfo, $raw, $req, $request, $result, $sess, $start, $str, 
     $sublist, $subs, $tmp, $token, $truelist, $user);
 
 #----- Which commands are supported ?  -----#
@@ -289,8 +289,19 @@ else {
 }
 
 #----- Should the header and footer be displayed? -----#
-$raw = 0;
-if (($func eq 'tokeninfo' and $mode =~ /part/ 
+$raw = $download = 0;
+if ($func eq 'archive' and $mode =~ /raw/) {
+  $tmp = $cgi->param('extra');
+  if ($mode =~ /get/ and $mode =~ /immediate/
+      and defined $tmp and length $tmp) {
+    $raw = $download = 1;
+  }
+  else {
+    # Never display unescaped messages within a page.
+    $mode =~ s/[=-]?raw[a-z]*//g;
+  }
+}
+elsif (($func eq 'tokeninfo' and $mode =~ /part/ 
      and $mode !~ /delete|edit|replace/) or 
     ($func eq 'archive' and $mode =~ /get/ and $mode =~ /part/))
 {
@@ -299,15 +310,7 @@ if (($func eq 'tokeninfo' and $mode =~ /part/
 
 #----- Print the generic page header -----#
 unless ($raw) {
-  print $cgi->header('-expires' => '+50s');
-  if ($lists[0] =~ /^(ALL|DEFAULT|GLOBAL)/) {
-    $tmp = $mj->format_get_string('wwwadm', 'head_global', 'GLOBAL');
-  }
-  else {
-    $tmp = $mj->format_get_string('wwwadm', 'head', $lists[0]);
-  }
-  $str = $mj->substitute_vars_format($tmp, $subs);
-  print STDOUT "$str\n";
+  &page_header($mj, $subs);
 }
 
 @extra = $cgi->param('extra');
@@ -509,7 +512,17 @@ if (@extra and $func ne 'showtokens') {
     $result = $mj->dispatch($request); 
 
     if ($raw and $i == 1) {
-      if (! $result->[0] or 
+      if ($download and $result->[0] > 0 and defined $result->[1]) {
+        print $cgi->header(
+          '-type'       => 'application/mbox',
+          '-charset'    => '',
+          '-attachment' => 
+            Mj::Format::archive_file_name($request->{'list'}, 
+                                          $request->{'args'}),
+          '-expires'    => '+50s',
+        );
+      }
+      elsif (! $result->[0] or 
           ($func eq 'archive' and ! $request->{'part'}))
       {
         # The command failed, or the archive command is being used
@@ -856,6 +869,21 @@ unless ($raw and $result->[0]) {
 
 #----- Subroutines -----#
 
+sub page_header {
+  my ($mj, $subs) = @_;
+  my ($str, $tmp);
+
+  print $cgi->header('-expires' => '+50s');
+  if ($lists[0] =~ /^(ALL|DEFAULT|GLOBAL)/) {
+    $tmp = $mj->format_get_string('wwwadm', 'head_global', 'GLOBAL');
+  }
+  else {
+    $tmp = $mj->format_get_string('wwwadm', 'head', $lists[0]);
+  }
+  $str = $mj->substitute_vars_format($tmp, $subs);
+  print STDOUT "$str\n";
+}
+
 sub command {
   my ($mj, $subs, $message) = @_;
   my ($str, $tmp);
@@ -911,6 +939,9 @@ sub login {
   $subs->{'COMMAND'} = "welcome"
    if ($subs->{'COMMAND'} eq "login");
 
+  # The page header has not been displayed yet in "raw" mode.
+  &page_header($mj, $subs) if $raw;
+
   if ($message) {
     $::log->message(20, "info", $message);
   }
@@ -955,6 +986,9 @@ sub usage {
 
   $subs->{'ERROR'} = Mj::Format::escape($message);
   $::log->message(20, "info", $message) if $message;
+
+  # The page header has not been displayed yet in "raw" mode.
+  &page_header($mj, $subs) if $raw;
 
   if (defined $helpfile and length $helpfile) {
     $tmp = $mj->format_get_string('wwwadm', "welcome_$helpfile",

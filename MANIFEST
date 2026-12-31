@@ -4912,6 +4912,7 @@ setup/setup_func.pl
 setup/siteconfig.pl
 t/README
 t/addr.t
+t/archive_raw.t
 t/archive_sync.t
 t/bounce.t
 t/bounces/1

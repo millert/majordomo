@@ -54,6 +54,7 @@ use Mj::Log;
 use Mj::Parser;
 
 my (%commands, @domains, @lists, $addr, $cgi, $cgidata, $cgiurl, $debug,
+    $download,
     $domain, $extra, $falseuser, $func, $i, $list, $loc, $mj, $mess, $mode, 
     $ofunc, $ok, $opass, $part, $passw, $pathinfo, $raw, $request, 
     $result, $sess, $str, $sublist, $subs, $tmp, $truelist, $user);
@@ -235,9 +236,14 @@ elsif ($func eq 'login') {
   &login($mj, $subs, '', 1);
 }
 
-$raw = 0;
-if ($func eq 'archive' and $mode =~ /get/ and $mode =~ /part/) {
-  $raw = 1;
+$raw = $download = 0;
+if ($func eq 'archive' and $mode =~ /get/) {
+  if ($mode =~ /immediate/ and $mode =~ /raw/) {
+    $raw = $download = 1;
+  }
+  elsif ($mode =~ /part/) {
+    $raw = 1;
+  }
 }
 
 # Make sure the command is valid
@@ -439,8 +445,28 @@ for $list (@lists) {
   &usage($mj, $cgi, $subs, "Unable to obtain result from Majordomo.") 
     unless $result;
 
+  # Send the messages as a file when the archive-get-immediate-raw command
+  # is used.  If there are no messages, display an ordinary page.
+  if ($download) {
+    if ($result->[0] > 0 and defined $result->[1]) {
+      print $cgi->header(
+        '-type'       => 'application/mbox',
+        '-charset'    => '',
+        '-attachment' =>
+          Mj::Format::archive_file_name($list, $request->{'args'}),
+        '-expires'    => '+10s',
+      );
+    }
+    else {
+      print $cgi->header(-expires => '+10s');
+      $tmp = $mj->format_get_string('wwwusr', 'head', $list);
+      $str = $mj->substitute_vars_format($tmp, $subs);
+      print STDOUT "$str\n";
+      $raw = 0;
+    }
+  }
   # Display part of a message when the archive-get-part command is used.
-  if ($raw) {
+  elsif ($raw) {
     $part = $request->{'part'};
 
     if (! $result->[0] or $part eq '0') {

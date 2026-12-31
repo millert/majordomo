@@ -358,6 +358,7 @@ my %commands =
                                    'mime'      => {'include' => 'digest'},
                                    'part'      => {'include' => 'delete|edit|get|replace',
                                                    'exclude' => 'digest|immediate'},
+                                   'raw'       => {'include' => 'immediate'},
                                    'replace'   => {'include' => 'part', 
                                                    'exclude' => 'delete|get|index|stats|summary|sync'},
                                    'reverse'   => {'include' => 'get|index|summary'},

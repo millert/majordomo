@@ -33,4 +33,10 @@
   </a>)
 </td>
 
+<td>
+  <a href="$CGIURL?$CGIDATA&amp;func=archive-get-immediate-raw&amp;list=$LIST&amp;extra=$FILE">
+  Download
+  </a>
+</td>
+
 </tr>

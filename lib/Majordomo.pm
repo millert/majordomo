@@ -4443,7 +4443,8 @@ sub _archive {
     @msgs = sort_msgs(\@msgs, $mode, $re_pattern);
   }
 
-  if ($mode =~ /get/ and $mode =~ /immediate|part/ and ! $part) {
+  if ($mode =~ /get/ and $mode =~ /immediate|part/ and $mode !~ /raw/
+      and ! $part) {
     # collect data about each message
 
     for ($i = 0; $i <= $#msgs; $i++) {

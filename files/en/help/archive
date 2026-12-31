@@ -1,6 +1,7 @@
 = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = = =
 archive-delete[-hidden][-force]    listname date_count_number
 archive-get[-immediate][-hidden]   listname date_count_number
+archive-get-immediate-raw[-hidden] listname date_count_number
 archive-get-digest[-mime][-hidden] listname date_count_number 
 archive-index[-hidden]             listname date_count_number
 archive-part-delete                listname message_number part_number
@@ -29,6 +30,7 @@ pattern,           if specified, indicates the names of files
 -index,   if specified, displays a summary of each message
 -mime,    if specified, causes digests to be mailed in "mime" format
 -part,    if specified, causes part of a posted message to be displayed
+-raw,     if specified, displays only the messages, in mbox format
 -replace, if specified, replaces part of a message with new contents
 -stats,   if specified, displays per-user statistics
 -summary, if specified, lists archive files and their contents
@@ -105,6 +107,12 @@ messages to individual subscribers who wish to receive a new copy.  See
 When the archive-get-immediate command is used, all of the messages that
 are retrieved will be sent within one message, exactly as they are
 stored in the archive, with all message headers intact.
+
+The archive-get-immediate-raw command is similar, but nothing except the
+messages, in "mbox" format, will be displayed.  When this command is used
+with one of the web interfaces, the messages will be downloaded as a file.
+The results of the archive-summary command in the web interfaces include
+a link to download the messages in each archive.
 
 The archive-get-digest or archive-get-digest-mime command will cause
 messages to be bundled into digests, typically with no more than 1000

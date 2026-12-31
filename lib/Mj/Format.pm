@@ -210,6 +210,20 @@ sub announce {
   $ok;
 }
 
+=head2 archive_file_name(list, args)
+
+Returns a file name, containing only characters that are safe to use in
+an HTTP header, for messages downloaded from an archive.
+
+=cut
+sub archive_file_name {
+  my ($list, $args) = @_;
+  my $name = "$list.$args";
+
+  $name =~ s/[^\w.-]+/_/g;
+  return "$name.mbox";
+}
+
 use Date::Format;
 sub archive {
   my ($mj, $out, $err, $type, $request, $result) = @_;
@@ -288,7 +302,8 @@ sub archive {
     print $out "$str\n";
   }
   elsif ($mode =~ /get|delete|edit|replace/) {
-    if ($mode !~ /part|edit/) {
+    # In "raw" mode, only the messages themselves are displayed.
+    if ($mode !~ /part|edit|raw/) {
       $tmp = $mj->format_get_string($type, 'archive_get_head', $list);
       $str = $mj->substitute_vars_format($tmp, $subs);
       print $out "$str\n";
@@ -306,13 +321,22 @@ sub archive {
       ($msg, $data) = @{$msgs[$i]};
       push @tmp, $msgs[$i];
       $lines += $data->{'lines'};
-      if (($mode =~ /digest/ and $lines > $chunksize) or $i == $#msgs) {
+      if (($mode =~ /digest|raw/ and $lines > $chunksize) or $i == $#msgs) {
         if ($mode =~ /part|edit/) {
           _archive_part($mj, $out, $err, $type, $request, [@tmp]);
         }
         else {
           ($ok, $mess) = @{$mj->dispatch($request, [@tmp])};
-          if (!$ok or $mode =~ /immediate|delete/) {
+          if ($mode =~ /raw/) {
+            if ($ok) {
+              print $out $mess;
+            }
+            else {
+              # Keep error messages out of the mailbox.
+              warn $mess;
+            }
+          }
+          elsif (!$ok or $mode =~ /immediate|delete/) {
             eprint($out, $type, indicate($type, $mess, $ok))
               if (defined $mess and length $mess);
           }
@@ -335,7 +359,7 @@ sub archive {
       }
     }
 
-    if ($mode !~ /part|edit/) {
+    if ($mode !~ /part|edit|raw/) {
       $tmp = $mj->format_get_string($type, 'archive_get_foot', $list);
       $str = $mj->substitute_vars_format($tmp, $subs);
       print $out "$str\n";
