@@ -2163,7 +2163,7 @@ colon) is allowed to be empty.
 
 =cut
 
-use Majordomo qw(legal_list_name);
+use Majordomo;
 sub parse_config_array {
   my $self = shift;
   my $arr  = shift;
@@ -2754,7 +2754,7 @@ moved to another function.)
 
 =cut
 
-use Majordomo qw(legal_list_name);
+use Majordomo;
 sub parse_list_array {
   my $self = shift;
   my $arr  = shift;
@@ -2781,7 +2781,7 @@ moved to another function.)
 
 =cut
 
-use Majordomo qw(legal_list_name);
+use Majordomo;
 sub parse_sublist_array {
   my $self = shift;
   my $arr  = shift;
@@ -3010,7 +3010,7 @@ and an optional file to display when the list name is accessed
 using a Majordomo command.
 
 =cut
-use Majordomo qw(legal_list_name);
+use Majordomo;
 sub parse_relocated_lists {
   my $self = shift;
   my $arr  = shift;
