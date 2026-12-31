@@ -182,7 +182,7 @@ if (length $opass) {
 }
 
 $ofunc = $cgi->param('func') || 'welcome';
-$mode  = join ('-', $cgi->param('mode')) || '';
+$mode  = join ('-', $cgi->multi_param('mode')) || '';
 if ($mode  =~ /^([a-zA-Z=-]+)/) { 
   $mode = lc $1;
 }
@@ -253,7 +253,7 @@ unless (exists $commands{$func}) {
 }
 
 #----- List check -----#
-@lists = $cgi->param('list');
+@lists = $cgi->multi_param('list');
 if ($commands{$func}->[2] and ! scalar @lists) {
   $mess = $mj->format_error('no_list', 'GLOBAL', 'COMMAND' => $func), 
   &usage($mj, $cgi, $subs, $mess, 'choose_list');
@@ -398,14 +398,13 @@ for $list (@lists) {
   $request->{'list'} = $list;
   # For the 'set' command, convert the CGI data into the appropriate settings.
   if ($func eq 'set') {
-    my ($i, $j, @params, @settings);
-    @params = $cgi->param;
+    my ($i, $j, @settings);
     for $j (qw(delivery ackdeny ackpost ackreject ackstall eliminatecc
                hideaddress hideall hidepost prefix replyto selfcopy 
                rewritefrom)) {
       $i = "$list;$j";
       if ($j eq 'delivery') {
-        push @settings, $cgi->param($i);
+        push @settings, $cgi->multi_param($i);
       }
       else {
         if (! $cgi->param($i)) {

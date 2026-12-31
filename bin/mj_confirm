@@ -143,7 +143,7 @@ $user   = "z$ENV{'REMOTE_ADDR'}\@example.com";
 $user   =~ s/:/_/g;
 $ptoken = $cgi->param('t');
 $action = $cgi->param('a') || 'tokeninfo-nosession';
-$mode   = join ('-', $cgi->param('m')) || '';
+$mode   = join ('-', $cgi->multi_param('m')) || '';
 $mode   =~ /^([a-zA-Z=-]*)/; $mode = lc $1;
 $part   = $cgi->param('p') || '0';
 

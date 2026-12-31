@@ -55,7 +55,7 @@ get_str(retr_msg('check_modules', $lang));
    'MIME::Tools'    => [4.119, 1],
    'Data::Dumper'   => [2.07,  1],
    'Date::Manip'    => [5.10 , 1],
-   'CGI'            => [2.36,  1],
+   'CGI'            => [4.08,  1],
    'Digest::SHA1'   => [0,     1],
    'Socket'         => [0,     1],
    'IO::File'       => [0,     1],

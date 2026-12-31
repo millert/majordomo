@@ -163,9 +163,9 @@ $falseuser =~ s/:/_/g;
 $user      = $cgi->param('user') || $falseuser;
 
 $ofunc   = $cgi->param('func') || 'welcome';
-$mode    = join ('-', $cgi->param('mode')) || '';
+$mode    = join ('-', $cgi->multi_param('mode')) || '';
 $mode    =~ /^([a-zA-Z=-]*)/; $mode = lc $1;
-@lists   = $cgi->param('list');
+@lists   = $cgi->multi_param('list');
 if ((! @lists) and @mlists) {
   @lists = @mlists;
 }
@@ -237,7 +237,7 @@ $subs = { $mj->standard_subs($lists[0]),
           'VICTIMS'   => '',
         };
 
-@extra = $cgi->param('extra');
+@extra = $cgi->multi_param('extra');
 if (defined $extra[0]) {
   $subs->{'EXTRA'} = [];
   for $tmp (@extra) {
@@ -246,7 +246,7 @@ if (defined $extra[0]) {
   }
 }
 
-@hereargs = $cgi->param('hereargs');
+@hereargs = $cgi->multi_param('hereargs');
 if (defined $hereargs[0]) {
   $subs->{'HEREARGS'} = [];
   for $tmp (@hereargs) {
@@ -255,7 +255,7 @@ if (defined $hereargs[0]) {
   }
 }
 
-@victims = $cgi->param('victims');
+@victims = $cgi->multi_param('victims');
 if (defined $victims[0]) {
   $subs->{'VICTIMS'} = [];
   for $tmp (@victims) {
@@ -313,7 +313,7 @@ unless ($raw) {
   &page_header($mj, $subs);
 }
 
-@extra = $cgi->param('extra');
+@extra = $cgi->multi_param('extra');
 
 if ($ofunc eq 'logout') {
   $tmp = $mj->format_get_string('wwwadm', 'logout', $lists[0]);
@@ -500,7 +500,7 @@ if (@extra and $func ne 'showtokens') {
       $request->{'xplanation'} ||= $cgi->param('xplanation') || '';
     }
     elsif ($func eq 'configset' and not $cgi->param('command')) {
-      @values = $cgi->param($req);
+      @values = $cgi->multi_param($req);
       @values = split ("\r?\n", $values[0]) unless ($#values);
       $request->{'value'} = [@values];
     }
@@ -574,12 +574,12 @@ if (@extra and $func ne 'showtokens') {
   }
 }
 elsif ($func eq 'set') {
-  @extra = $cgi->param('victims');
+  @extra = $cgi->multi_param('victims');
   unless (scalar @extra) {
     &usage($mj, $subs, $mj->format_error('no_address', $list));
   }
   for $addr (@extra) {
-    @values = $cgi->param($addr);
+    @values = $cgi->multi_param($addr);
     $request->{'setting'} = join ",", @values;
     for $j (qw(ackdeny ackpost ackreject ackstall eliminatecc hideaddress
                hideall hidepost postblock prefix replyto selfcopy rewritefrom)) {
@@ -597,14 +597,14 @@ elsif ($func eq 'set') {
 # The remaining exceptions, other than showtokens, require only one dispatch call.
 elsif ($func ne 'showtokens') {
   if ($func eq 'accept' or $func eq 'reject') {
-    @extra = $cgi->param('tokens');
+    @extra = $cgi->multi_param('tokens');
     $request->{'tokens'} = [ @extra ];
-    $request->{'xplanation'} = join ("\n", $cgi->param('xplanation')) || '';
+    $request->{'xplanation'} = join ("\n", $cgi->multi_param('xplanation')) || '';
   }
   elsif ($func eq 'subscribe' or $func eq 'unsubscribe' 
          or $func eq 'register' or $func eq 'unregister') 
   {
-    @extra = $cgi->param('victims');
+    @extra = $cgi->multi_param('victims');
     unless (scalar @extra) {
       &usage($mj, $subs, $mj->format_error('no_address', $list));
     }
@@ -613,7 +613,7 @@ elsif ($func ne 'showtokens') {
     }
     $request->{'victims'} = [ @extra ];
     if ($func eq 'subscribe' and $mode =~ /set/) {
-      @extra = $cgi->param('setting');
+      @extra = $cgi->multi_param('setting');
       $request->{'setting'} = join ',', @extra;
       for $j (qw(ackdeny ackpost ackreject ackstall eliminatecc hideaddress
                  hideall hidepost postblock prefix replyto selfcopy 
@@ -647,11 +647,11 @@ elsif ($func ne 'showtokens') {
     }
   }
   elsif ($func eq 'report') { 
-    $request->{'action'} = join ',', $cgi->param('action');
+    $request->{'action'} = join ',', $cgi->multi_param('action');
     $request->{'date'} = $cgi->param('date');
   }
   elsif ($func eq 'configshow') {
-    $request->{'groups'} = [ $cgi->param('groups') ];
+    $request->{'groups'} = [ $cgi->multi_param('groups') ];
   }
   elsif ($func eq 'who' or $func eq 'which') {
     $request->{'regexp'} = $cgi->param('pattern');
@@ -671,7 +671,7 @@ elsif ($func ne 'showtokens') {
       }
     }
     elsif ($ofunc =~ /^put/ and $cgi->param('args')) {
-      Mj::Parser::parse_args($request, $cgi->param('args'), '');
+      Mj::Parser::parse_args($request, scalar $cgi->param('args'), '');
     }
     $tmp = $cgi->param('contents');
     $tmp =~ s/\r?\n$//;
