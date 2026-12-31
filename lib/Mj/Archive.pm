@@ -751,9 +751,9 @@ use Mj::MIMEParser qw(collect_data);
 sub _sync_msgs {
   my ($self, $file, $tmpdir, $split, $count, $qp) = @_;
   my $log = new Log::In 250, $file;
-  my (@msgs, @out, $arcname, $arcnum, $blank, $data, $entity, $i, 
-      $lastfrom, $length, $line, $lines, $mbox, $modified, $num, 
-      $parser, $seen, $tf2, $tmpfh, $tmpfile); 
+  my (@msgs, @out, $arcname, $arcnum, $blank, $bytes, $data, $entity, $i, 
+      $lastfrom, $line, $lines, $mbox, $newnum, $num, $parser, $seen, 
+      $tmpfh, $tmpfile); 
  
   $file =~ /^((?:[\w\-\.]+\.)?\d+)(-\d\d)?$/;
   $arcname = $1;
@@ -771,7 +771,7 @@ sub _sync_msgs {
   return (0, "Unable to create parser.\n") unless $parser;
   $parser->output_dir($tmpdir);
 
-  $lines = $seen = 0;
+  $seen = 0;
   $count++;
   $data = {};
   $blank = 1;
@@ -791,53 +791,33 @@ sub _sync_msgs {
         # XLANG
         return (0, "Unable to parse message $arcname/$count.\n") unless $entity;
         $arcnum = $entity->head->get("X-Archive-Number");
-        $length = $modified = 0;
+        $newnum = '';
         unless (defined $arcnum and $arcnum =~ m#$arcname/\d+#) {
-          $arcnum = "$arcname/$count";
-          $entity->head->replace("X-Archive-Number", $arcnum);
+          $newnum = $arcnum = "$arcname/$count";
           $count++;
         }
 
         $arcnum =~ m#/(\d+)$#; $num = $1;
         if (defined $msgs[$num]) {
           for ($i = $num + 1; defined $msgs[$i]; $i++) {};
-          $entity->head->replace("X-Archive-Number", "$arcname/$i");
+          $newnum = "$arcname/$i";
           $num = $i;
         }
         $msgs[$num]++;
           
         $data = collect_data($entity, $qp);
 
-        # Parsing may have modified the message.
-        # Save it to a temporary file and collect statistics.
-        $tf2 = Majordomo::tempname();
-        $tmpfh = new IO::File "> $tf2";
+        # Copy the original message, since printing the parsed message
+        # could alter the encoding of its parts.
+        ($lines, $bytes) = 
+          _copy_msg($tmpfile, $mbox->{'newhandle'}, $lastfrom, $newnum);
         # XLANG
-        return (0, "Unable to open temporary file.\n") unless $tmpfh;
-        $tmpfh->print($lastfrom);
-        $entity->print($tmpfh);
-        $tmpfh->close() 
-          or $::log->abort("Unable to close file $tmpfile: $!");
+        return (0, "Unable to open temporary file.\n") unless $lines;
 
-        # Count the lines in the message file.
-        $lines = 0;
-        $tmpfh = new IO::File "< $tf2";
-        # XLANG
-        return (0, "Unable to open temporary file.\n") unless $tmpfh;
-        $lines++ while ($tmpfh->getline);
-        $tmpfh->close() 
-          or $::log->abort("Unable to close file $tmpfile: $!");
-
-        $data->{'bytes'} = (stat($tf2))[7];
+        $data->{'bytes'} = $bytes;
         $data->{'lines'} = $lines;
         $data->{'split'} = $split;
         push @out, [$num, $data];
-        unlink $tf2;
-
-        # Save the "From" separator and message in the mailbox.
-        $mbox->{'newhandle'}->print($lastfrom) 
-          if (length $lastfrom);
-        $entity->print($mbox->{'newhandle'});
         $entity->purge;
 
         last unless (defined $line and length $line);
@@ -877,6 +857,64 @@ sub _sync_msgs {
   unlink $tmpfile;
 
   ($seen, @out);
+}
+
+=head2 _copy_msg(file, handle, separator, archive_number)
+
+Copies a message from a file to an open mailbox, preceded by the mbox
+separator and followed by a blank line.  If archive_number is not empty, it
+replaces the X-Archive-Number header.  Nothing else is changed.
+
+Returns the number of lines and bytes that were written.
+
+=cut
+sub _copy_msg {
+  my ($file, $out, $from, $number) = @_;
+  my ($bytes, $fh, $header, $last, $line, $lines, $print, $skip);
+
+  $fh = new IO::File "< $file";
+  return unless $fh;
+
+  $bytes = $lines = 0;
+  $last = '';
+  $print = sub {
+    $out->print($_[0]);
+    $bytes += length $_[0];
+    $lines++;
+    $last = $_[0];
+  };
+
+  &$print($from) if (length $from);
+
+  $header = length $number;
+  $skip = 0;
+  while (defined ($line = $fh->getline)) {
+    if ($header) {
+      # Omit the old number, including any continuation lines.
+      $skip = 1 if ($line =~ /^X-Archive-Number\s*:/i);
+      $skip = 0 if ($line !~ /^(X-Archive-Number\s*:|[ \t])/i);
+      next if $skip;
+
+      # Add the new number at the end of the header.
+      unless ($line =~ /^([^\s:]+[ \t]*:|[ \t])/) {
+        &$print("X-Archive-Number: $number\n");
+        $header = 0;
+      }
+    }
+    &$print($line);
+  }
+  $fh->close;
+
+  if (length $last and $last !~ /\n\z/) {
+    $out->print("\n");
+    $bytes++;
+  }
+  &$print("X-Archive-Number: $number\n") if $header;
+
+  # The next separator must follow a blank line.
+  &$print("\n") unless ($last eq "\n");
+
+  return ($lines, $bytes);
 }
 
 =head2 get_message(message_num, data)
